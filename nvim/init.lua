@@ -7,6 +7,13 @@ vim.opt.expandtab = true
 vim.opt.termguicolors = true
 vim.opt.showmode = false -- lualine already shows the mode
 
+-- pick up changes made outside nvim (e.g. by Claude Code): unmodified buffers
+-- reload on focus/buffer switch; modified ones get a warning, never overwritten
+vim.opt.autoread = true
+vim.api.nvim_create_autocmd({ "FocusGained", "BufEnter", "CursorHold" }, {
+  command = "checktime",
+})
+
 -- clipboard: no xclip/xsel/wl-copy installed, so use OSC52 (terminal escape
 -- codes) instead. WezTerm supports OSC52 natively, so yanks reach the real
 -- system clipboard with no external dependency, even over SSH.
@@ -67,6 +74,7 @@ require("lazy").setup({
     ft = { "markdown" },
     opts = {},
   },
+  { "aklt/plantuml-syntax", ft = "plantuml" },
   {
     "nvim-tree/nvim-tree.lua",
     dependencies = { "nvim-tree/nvim-web-devicons" },
@@ -291,6 +299,38 @@ vim.api.nvim_create_autocmd("FileType", {
 
 -- toggle inline markdown rendering
 vim.keymap.set("n", "<leader>mt", "<cmd>RenderMarkdown toggle<CR>", { desc = "Toggle markdown rendering" })
+
+-- plantuml: render the current file to PNG and show it inline via WezTerm's
+-- imgcat in a new WezTerm window (needs `plantuml` and `wezterm` on PATH).
+vim.filetype.add({ extension = { puml = "plantuml", plantuml = "plantuml", pu = "plantuml" } })
+
+local function puml_show()
+  local src = vim.fn.expand("%:p")
+  if src == "" then
+    return vim.notify("PumlShow: buffer has no file", vim.log.levels.ERROR)
+  end
+  vim.cmd("silent update")
+  local outdir = vim.fn.stdpath("cache") .. "/puml"
+  vim.fn.mkdir(outdir, "p")
+  local res = vim.fn.system({ "plantuml", "-tpng", "-o", outdir, src })
+  if vim.v.shell_error ~= 0 then
+    return vim.notify("PumlShow: plantuml failed\n" .. res, vim.log.levels.ERROR)
+  end
+  local png = outdir .. "/" .. vim.fn.expand("%:t:r") .. ".png"
+  -- :! has no controlling tty (imgcat fails with ENXIO), so show the image in
+  -- its own WezTerm window; any key closes it. `wezterm start` is used rather
+  -- than `wezterm cli` because tmux can hold a stale WEZTERM_UNIX_SOCKET.
+  local show = "wezterm imgcat " .. vim.fn.shellescape(png) .. "; read -n1 -s; exit"
+  -- (herdr panes don't pass image protocols through, so no pane variant)
+  vim.fn.jobstart({ "wezterm", "start", "--always-new-process", "--", "bash", "-c", show }, { detach = true })
+end
+vim.api.nvim_create_user_command("PumlShow", puml_show, {})
+vim.api.nvim_create_autocmd("FileType", {
+  pattern = "plantuml",
+  callback = function(args)
+    vim.keymap.set("n", "<leader>pv", puml_show, { buffer = args.buf, desc = "Render PlantUML" })
+  end,
+})
 
 -- modules
 -- require("config.keymaps")

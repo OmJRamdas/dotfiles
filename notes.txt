@@ -135,6 +135,12 @@ do            diffget (pull change from other buffer, only in diff windows)
 <leader>cl    (normal) copy "path:line" to clipboard
 <leader>cl    (visual, select lines first) copy "path:start-end" to clipboard
 
+// PlantUML (needs `plantuml` on PATH; .puml/.plantuml/.pu files)
+<leader>pv    render current file to PNG and show in a new WezTerm window (wezterm imgcat)
+:PumlShow     same as above (press any key in that window to close it)
+(herdr panes can't display images, so it can't be a herdr pane)
+(PNG is saved in ~/.cache/nvim/puml/; fallback viewer: xdg-open <png>)
+
 // Gitsigns
 <leader>hb    show blame for current line (popup, full commit message)
 <leader>tb    toggle inline current-line blame (virtual text)
