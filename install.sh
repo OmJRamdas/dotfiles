@@ -181,7 +181,6 @@ mkdir -p "$CONFIG"
 
 link wezterm wezterm
 link nvim    nvim
-link tmux    tmux
 link_file herdr/config.toml herdr/config.toml
 
 echo "syncing neovim plugins..."

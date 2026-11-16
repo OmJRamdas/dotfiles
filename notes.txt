@@ -34,46 +34,6 @@ Ctrl+Shift+0        reset font size
 Ctrl+Shift+F        search
 Ctrl+Shift+R        reload config
 
-// TMUX
-prefix key = Ctrl+Space (press this before every tmux command)
-
---- Sessions ---
-tmux                      start new session
-tmux new -s name          start named session
-tmux ls                   list sessions
-tmux attach -t name       attach to session
-tmux kill-session -t name kill session
-prefix + $                rename session
-prefix + d                detach from session
-prefix + s                switch session (interactive)
-
---- Windows (tabs) ---
-prefix + c                new window
-prefix + ,                rename window
-prefix + &                close window
-prefix + [                previous window
-prefix + ]                next window
-prefix + 0-9              switch to window by number
-prefix + l                list windows (interactive)
-
---- Panes (splits) ---
-prefix + %                split vertically (side by side)
-prefix + "                split horizontally (top/bottom)
-prefix + arrow keys       move between panes
-prefix + w                close pane
-prefix + z                zoom/unzoom pane (fullscreen toggle)
-prefix + {                swap pane left
-prefix + }                swap pane right
-prefix + q                show pane numbers
-
---- Copy mode ---
-prefix + x                enter copy mode
-q / Escape                exit copy mode
-v                         start selection
-y                         copy selection and exit
-/                         search forward
-?                         search backward
-
 // Telescope
 <leader>ff    find files
 <leader>fg    live grep (search text in project)
@@ -144,7 +104,7 @@ do            diffget (pull change from other buffer, only in diff windows)
               (needs `pandoc`: sudo apt install pandoc)
               (HTML saved in ~/.cache/nvim/mdpreview/)
 image.nvim    images render inline automatically when running nvim directly
-              in WezTerm (not through herdr/tmux). Needs imagemagick:
+              in WezTerm (not through herdr). Needs imagemagick:
               sudo apt install imagemagick
 
 // PlantUML (needs `plantuml` on PATH; .puml/.plantuml/.pu files)
