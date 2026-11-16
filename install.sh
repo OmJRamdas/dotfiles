@@ -171,6 +171,74 @@ install_markdown_deps() {
   fi
 }
 
+# Core toolchain: git/curl/unzip for lazy.nvim + mason downloads, a C compiler
+# and make for nvim-treesitter parsers, node/npm for mason's pyright, python3
+# (+venv/pip) for mason python tooling, and Java + graphviz for plantuml.
+# Everything else (LSPs, plugins, parsers) is handled by mason / lazy.nvim.
+install_base_deps() {
+  if command -v brew &>/dev/null; then
+    echo "installing base deps via brew..."
+    brew install git curl unzip node python3 plantuml graphviz tree-sitter-cli
+  elif command -v apt &>/dev/null; then
+    echo "installing base deps via apt..."
+    sudo apt update
+    sudo apt install -y git curl unzip tar gzip build-essential nodejs npm \
+      python3 python3-venv python3-pip default-jre-headless plantuml graphviz fontconfig
+  else
+    echo "no supported package manager found, install manually: git curl unzip gcc make node npm python3 java plantuml graphviz" >&2
+  fi
+}
+
+install_font() {
+  if fc-list 2>/dev/null | grep -qi "cascadia code"; then
+    echo "Cascadia Code font already installed"
+    return
+  fi
+  echo "installing Cascadia Code font (used by wezterm)..."
+  if command -v brew &>/dev/null; then
+    brew install --cask font-cascadia-code || true
+  elif command -v apt &>/dev/null; then
+    sudo apt install -y fonts-cascadia-code
+  fi
+}
+
+install_wezterm() {
+  if command -v wezterm &>/dev/null; then
+    echo "wezterm already installed"
+    return
+  fi
+  echo "installing wezterm..."
+  if command -v brew &>/dev/null; then
+    brew install --cask wezterm || brew install wezterm
+  elif command -v apt &>/dev/null; then
+    curl -fsSL https://apt.fury.io/wez/gpg.key | sudo gpg --yes --dearmor -o /usr/share/keyrings/wezterm-fury.gpg
+    echo 'deb [signed-by=/usr/share/keyrings/wezterm-fury.gpg] https://apt.fury.io/wez/ * *' \
+      | sudo tee /etc/apt/sources.list.d/wezterm.list >/dev/null
+    sudo chmod 644 /usr/share/keyrings/wezterm-fury.gpg
+    sudo apt update
+    sudo apt install -y wezterm
+  else
+    echo "no supported package manager found, install wezterm manually: https://wezterm.org" >&2
+  fi
+}
+
+install_herdr() {
+  if command -v herdr &>/dev/null; then
+    echo "herdr already installed (update later with: herdr update)"
+    return
+  fi
+  echo "installing herdr..."
+  if command -v brew &>/dev/null; then
+    brew install herdr
+  else
+    echo "herdr has no apt package; install it from https://herdr.dev (binary into ~/.local/bin)" >&2
+  fi
+}
+
+install_base_deps
+install_font
+install_wezterm
+install_herdr
 install_neovim
 install_ripgrep
 install_fzf
