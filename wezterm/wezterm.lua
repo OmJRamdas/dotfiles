@@ -46,7 +46,7 @@ config.colors = {
 
 -- window
 config.window_padding = { left = 8, right = 8, top = 8, bottom = 8 }
-config.window_background_opacity = 0.9
+config.window_background_opacity = 0.7
 
 
 

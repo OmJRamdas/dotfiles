@@ -57,6 +57,15 @@ require("lazy").setup({
   { "neovim/nvim-lspconfig", cond = vim.fn.has("nvim-0.10") == 1 },
   { "williamboman/mason.nvim", cond = vim.fn.has("nvim-0.10") == 1 },
   { "williamboman/mason-lspconfig.nvim", cond = vim.fn.has("nvim-0.10") == 1 },
+  {
+    -- completion popup fed by the LSP servers below
+    "saghen/blink.cmp",
+    version = "1.*",
+    opts = {
+      keymap = { preset = "super-tab" }, -- C-space open, Tab accept, C-n/C-p select
+      sources = { default = { "lsp", "path", "buffer" } },
+    },
+  },
   { "nvim-treesitter/nvim-treesitter", build = ":TSUpdate" },
   {
     "rebelot/kanagawa.nvim",
@@ -73,6 +82,31 @@ require("lazy").setup({
     dependencies = { "nvim-treesitter/nvim-treesitter", "nvim-tree/nvim-web-devicons" },
     ft = { "markdown" },
     opts = {},
+  },
+  {
+    -- inline image display in markdown (and other filetypes) using the Kitty
+    -- graphics protocol. Works when nvim runs directly in WezTerm; disabled
+    -- inside herdr/tmux (they don't pass image protocols through).
+    -- Deps: sudo apt install luarocks imagemagick
+    "3rd/image.nvim",
+    -- only load when running directly in WezTerm, not through a multiplexer
+    cond = not (vim.env.TMUX or vim.env.HERDR or vim.env.HERDR_WORKSPACE),
+    ft = { "markdown" },
+    opts = {
+      backend = "kitty",
+      processor = "magick_cli", -- uses `convert` CLI, no luarock needed
+      integrations = {
+        markdown = {
+          enabled = true,
+          clear_in_insert_mode = true,  -- hide images while typing
+          only_render_image_at_cursor = false,
+        },
+      },
+      max_width = 80,
+      max_height = 30,
+      max_width_window_percentage = 60,
+      editor_only_render_when_focused = true,
+    },
   },
   { "aklt/plantuml-syntax", ft = "plantuml" },
   {
@@ -199,6 +233,7 @@ require("lazy").setup({
 if vim.fn.has("nvim-0.10") == 1 then
   require("mason").setup()
   require("mason-lspconfig").setup({ ensure_installed = { "lua_ls", "pyright", "clangd" } })
+  vim.lsp.config("*", { capabilities = require("blink.cmp").get_lsp_capabilities() })
   vim.lsp.enable({ "lua_ls", "pyright", "clangd" })
 end
 
@@ -299,6 +334,72 @@ vim.api.nvim_create_autocmd("FileType", {
 
 -- toggle inline markdown rendering
 vim.keymap.set("n", "<leader>mt", "<cmd>RenderMarkdown toggle<CR>", { desc = "Toggle markdown rendering" })
+
+-- ── Markdown image preview ──────────────────────────────────────────────
+-- <leader>mi  peek at the image link on the current line (wezterm imgcat
+--             in a new window, same pattern as PumlShow; works through herdr)
+-- <leader>mp  render the whole file to self-contained HTML (images embedded)
+--             and open in the default browser — the VS Code preview equivalent
+--             (needs `pandoc` on PATH: sudo apt install pandoc)
+
+local function md_image_peek()
+  local line = vim.api.nvim_get_current_line()
+  local img_path = line:match("!%[.-%]%((.-)%)")
+  if not img_path then
+    return vim.notify("No image link on this line  (expected ![…](path))", vim.log.levels.WARN)
+  end
+  if img_path:match("^https?://") then
+    return vim.notify("URL image — download it first", vim.log.levels.WARN)
+  end
+  -- resolve relative paths against the markdown file's directory
+  if not img_path:match("^/") then
+    img_path = vim.fn.expand("%:p:h") .. "/" .. img_path
+  end
+  img_path = vim.fn.resolve(img_path)
+  if vim.fn.filereadable(img_path) == 0 then
+    return vim.notify("Image not found: " .. img_path, vim.log.levels.ERROR)
+  end
+  local show = "wezterm imgcat " .. vim.fn.shellescape(img_path) .. "; read -n1 -s; exit"
+  vim.fn.jobstart(
+    { "wezterm", "start", "--always-new-process", "--", "bash", "-c", show },
+    { detach = true }
+  )
+end
+
+local function md_preview()
+  local src = vim.fn.expand("%:p")
+  if src == "" then
+    return vim.notify("MdPreview: buffer has no file", vim.log.levels.ERROR)
+  end
+  vim.cmd("silent update")
+  if vim.fn.executable("pandoc") == 0 then
+    return vim.notify("MdPreview: pandoc not found (sudo apt install pandoc)", vim.log.levels.ERROR)
+  end
+  local outdir = vim.fn.stdpath("cache") .. "/mdpreview"
+  vim.fn.mkdir(outdir, "p")
+  local html = outdir .. "/" .. vim.fn.expand("%:t:r") .. ".html"
+  local res = vim.fn.system({
+    "pandoc", src,
+    "-o", html,
+    "--standalone",
+    "--embed-resources",
+    "--metadata", "title=" .. vim.fn.expand("%:t:r"),
+    "--resource-path=" .. vim.fn.expand("%:p:h"),
+  })
+  if vim.v.shell_error ~= 0 then
+    return vim.notify("MdPreview: pandoc failed\n" .. res, vim.log.levels.ERROR)
+  end
+  vim.fn.jobstart({ "xdg-open", html }, { detach = true })
+  vim.notify("Preview opened in browser")
+end
+
+vim.api.nvim_create_autocmd("FileType", {
+  pattern = "markdown",
+  callback = function(args)
+    vim.keymap.set("n", "<leader>mi", md_image_peek, { buffer = args.buf, desc = "Peek image under cursor (wezterm)" })
+    vim.keymap.set("n", "<leader>mp", md_preview, { buffer = args.buf, desc = "Preview markdown in browser" })
+  end,
+})
 
 -- plantuml: render the current file to PNG and show it inline via WezTerm's
 -- imgcat in a new WezTerm window (needs `plantuml` and `wezterm` on PATH).

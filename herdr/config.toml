@@ -50,4 +50,11 @@ claude = [["state_icon", "machine", "workspace", "tab"], ["terminal_title_stripp
 # only ping (sound) when an agent finishes/needs input in a workspace that
 # isn't the one currently in view, not the one I'm actively looking at
 [ui.sound]
-enabled = true
+enabled = false
+
+[ui]
+status_indicators = "symbols"
+
+[theme]
+name = "tokyo-night"
+auto_switch = false

@@ -135,6 +135,18 @@ do            diffget (pull change from other buffer, only in diff windows)
 <leader>cl    (normal) copy "path:line" to clipboard
 <leader>cl    (visual, select lines first) copy "path:start-end" to clipboard
 
+// Markdown preview
+<leader>mt    toggle inline markdown rendering (render-markdown.nvim)
+<leader>mi    peek image under cursor in a new WezTerm window (wezterm imgcat)
+              (cursor on a line with ![alt](path/to/image.png), press Space mi)
+              (works through herdr — opens its own WezTerm window)
+<leader>mp    render full markdown to HTML (with embedded images) and open in browser
+              (needs `pandoc`: sudo apt install pandoc)
+              (HTML saved in ~/.cache/nvim/mdpreview/)
+image.nvim    images render inline automatically when running nvim directly
+              in WezTerm (not through herdr/tmux). Needs imagemagick:
+              sudo apt install imagemagick
+
 // PlantUML (needs `plantuml` on PATH; .puml/.plantuml/.pu files)
 <leader>pv    render current file to PNG and show in a new WezTerm window (wezterm imgcat)
 :PumlShow     same as above (press any key in that window to close it)

@@ -149,9 +149,32 @@ fi
 EOF
 }
 
+install_markdown_deps() {
+  local pkgs=()
+  for cmd_pkg in luarocks:luarocks pandoc:pandoc convert:imagemagick; do
+    local cmd="${cmd_pkg%%:*}"
+    local pkg="${cmd_pkg##*:}"
+    if command -v "$cmd" &>/dev/null; then
+      echo "$pkg already installed"
+    else
+      pkgs+=("$pkg")
+    fi
+  done
+  if [ ${#pkgs[@]} -eq 0 ]; then return; fi
+  echo "installing ${pkgs[*]}..."
+  if command -v brew &>/dev/null; then
+    brew install "${pkgs[@]}"
+  elif command -v apt &>/dev/null; then
+    sudo apt install -y "${pkgs[@]}"
+  else
+    echo "no supported package manager found, install manually: ${pkgs[*]}" >&2
+  fi
+}
+
 install_neovim
 install_ripgrep
 install_fzf
+install_markdown_deps
 setup_ssh_agent
 
 mkdir -p "$CONFIG"
