@@ -6,6 +6,10 @@ local config = wezterm.config_builder()
 -- Run under XWayland instead until a newer wezterm is installed.
 config.enable_wayland = false
 
+-- terminfo entry (in ~/.terminfo) that adds colored undercurl (Smulx/Setulc)
+-- to xterm-256color, so nvim diagnostics squiggles show their real colors
+config.term = "xterm-256color-ul"
+
 -- appearance
 config.color_scheme = "rose-pine"
 config.font = wezterm.font("Cascadia Code", { weight = "Regular" })
@@ -46,7 +50,7 @@ config.colors = {
 
 -- window
 config.window_padding = { left = 8, right = 8, top = 8, bottom = 8 }
-config.window_background_opacity = 0.7
+config.window_background_opacity = 0.85
 
 
 
